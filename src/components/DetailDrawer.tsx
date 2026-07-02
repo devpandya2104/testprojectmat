@@ -5,6 +5,7 @@ import type { ClientProfile } from "@/lib/types";
 import { ageFromDob, formatDob, STATUS_LABEL } from "@/lib/types";
 import type { ShortlistStatus } from "@/generated/prisma/enums";
 import Avatar from "./Avatar";
+import PhotoLightbox from "./PhotoLightbox";
 
 const STATUS_OPTIONS: ShortlistStatus[] = ["NONE", "SHORTLISTED", "MAYBE", "REJECTED"];
 
@@ -21,6 +22,7 @@ export default function DetailDrawer({
 }) {
   const [notes, setNotes] = useState(profile.notes ?? "");
   const [saved, setSaved] = useState(true);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     setNotes(profile.notes ?? "");
@@ -48,7 +50,27 @@ export default function DetailDrawer({
 
         <div className="px-5 py-5">
           <div className="flex flex-col items-center text-center">
-            <Avatar photoFile={profile.photoFile} name={profile.name} size={140} shape="square" />
+            {profile.photoFile ? (
+              <button
+                onClick={() => setLightboxOpen(true)}
+                className="group relative"
+                aria-label="View larger photo"
+              >
+                <Avatar photoFile={profile.photoFile} name={profile.name} size={160} shape="square" />
+                <span className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white shadow-sm transition group-hover:bg-black/75">
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zM11 8v6M8 11h6"
+                    />
+                  </svg>
+                </span>
+              </button>
+            ) : (
+              <Avatar photoFile={profile.photoFile} name={profile.name} size={160} shape="square" />
+            )}
             <h2 className="mt-4 text-2xl font-bold text-neutral-900">{profile.name}</h2>
             <p className="text-lg text-neutral-500">
               {age !== null ? `${age} yrs` : "Age unknown"} &middot; {profile.category}
@@ -114,6 +136,14 @@ export default function DetailDrawer({
           </div>
         </div>
       </div>
+
+      {lightboxOpen && profile.photoFile && (
+        <PhotoLightbox
+          src={`/api/photo/${profile.photoFile}`}
+          alt={profile.name}
+          onClose={() => setLightboxOpen(false)}
+        />
+      )}
     </div>
   );
 }
