@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# personal data - never commit
+*.db
+*.db-journal
+/prisma/profiles-source.json
+/data/photos
+

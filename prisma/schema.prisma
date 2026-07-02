@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ShortlistStatus {
+  NONE
+  SHORTLISTED
+  MAYBE
+  REJECTED
+}
+
+model Profile {
+  id                Int             @id @default(autoincrement())
+  name              String
+  dob               DateTime?
+  currentCity       String?
+  education         String?
+  occupation        String?
+  monthlyIncome     Int             @default(0)
+  monthlyIncomeRaw  String?
+  maritalStatus     String?
+  category          String
+  sourcePage        Int?
+  photoFile         String?
+
+  status            ShortlistStatus @default(NONE)
+  notes             String?
+  updatedAt         DateTime        @updatedAt
+  createdAt         DateTime        @default(now())
+
+  @@index([currentCity])
+  @@index([status])
+  @@index([monthlyIncome])
+}
