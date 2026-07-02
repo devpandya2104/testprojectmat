@@ -7,6 +7,7 @@ import type { ShortlistStatus } from "@/generated/prisma/enums";
 import { updateProfileStatus, updateProfileNotes, logout } from "@/app/actions";
 import DetailDrawer from "./DetailDrawer";
 import Avatar from "./Avatar";
+import CityMultiSelect from "./CityMultiSelect";
 
 type SortKey = "name" | "ageAsc" | "ageDesc" | "incomeAsc" | "incomeDesc" | "city";
 
@@ -25,12 +26,24 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
   const [includeUndisclosed, setIncludeUndisclosed] = useState(true);
   const [categories, setCategories] = useState<Set<string>>(new Set());
   const [statuses, setStatuses] = useState<Set<ShortlistStatus>>(new Set());
+  const [cities, setCities] = useState<Set<string>>(new Set());
   const [sortKey, setSortKey] = useState<SortKey>("name");
 
   const allCategories = useMemo(
     () => Array.from(new Set(profiles.map((p) => p.category))).sort(),
     [profiles]
   );
+
+  const allCities = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of profiles) {
+      if (!p.currentCity) continue;
+      counts.set(p.currentCity, (counts.get(p.currentCity) || 0) + 1);
+    }
+    return Array.from(counts, ([city, count]) => ({ city, count })).sort((a, b) =>
+      a.city.localeCompare(b.city)
+    );
+  }, [profiles]);
 
   const activeFilterCount =
     (ageMin ? 1 : 0) +
@@ -40,6 +53,7 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
     (!includeUndisclosed ? 1 : 0) +
     categories.size +
     statuses.size +
+    cities.size +
     (sortKey !== "name" ? 1 : 0);
 
   const filtered = useMemo(() => {
@@ -50,6 +64,7 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
       }
       if (categories.size > 0 && !categories.has(p.category)) return false;
       if (statuses.size > 0 && !statuses.has(p.status)) return false;
+      if (cities.size > 0 && !(p.currentCity && cities.has(p.currentCity))) return false;
 
       const age = ageFromDob(p.dob);
       if (ageMin && (age === null || age < Number(ageMin))) return false;
@@ -82,7 +97,7 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
     });
 
     return list;
-  }, [profiles, search, categories, statuses, ageMin, ageMax, incomeMin, incomeMax, includeUndisclosed, sortKey]);
+  }, [profiles, search, categories, statuses, cities, ageMin, ageMax, incomeMin, incomeMax, includeUndisclosed, sortKey]);
 
   const selected = profiles.find((p) => p.id === selectedId) || null;
 
@@ -175,6 +190,10 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
         {/* Filter panel */}
         {filtersOpen && (
           <div className="mb-5 grid grid-cols-1 gap-4 rounded-2xl border border-rose-100 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Current City">
+              <CityMultiSelect allCities={allCities} selected={cities} onChange={setCities} />
+            </Field>
+
             <Field label="Sort by">
               <select
                 value={sortKey}
@@ -235,8 +254,6 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
                 Include &quot;not disclosed&quot; income
               </label>
             </Field>
-
-            <div />
 
             <Field label="Category">
               <div className="flex flex-wrap gap-2">
