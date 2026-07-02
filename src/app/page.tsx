@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import ProfileBoard from "@/components/ProfileBoard";
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const profiles = await prisma.profile.findMany({
     orderBy: { dob: "desc" },
