@@ -8,14 +8,16 @@ export default async function LoginPage({
   const { from = "/", error } = await searchParams;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-rose-50 via-white to-white px-4">
       <form
         action={login}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-neutral-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-sm space-y-5 rounded-3xl border border-rose-100 bg-white p-8 shadow-lg"
       >
-        <div>
-          <h1 className="text-lg font-semibold text-neutral-900">Shortlist</h1>
-          <p className="text-sm text-neutral-500">Enter the password to continue.</p>
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-neutral-900">
+            Shortlist <span className="text-rose-500">💛</span>
+          </h1>
+          <p className="mt-1 text-base text-neutral-500">Enter the password to continue.</p>
         </div>
         <input type="hidden" name="from" value={from} />
         <input
@@ -23,14 +25,14 @@ export default async function LoginPage({
           name="password"
           placeholder="Password"
           autoFocus
-          className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500"
+          className="w-full rounded-2xl border border-neutral-300 px-4 py-3.5 text-lg outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
         />
         {error && (
-          <p className="text-sm text-red-600">Incorrect password. Try again.</p>
+          <p className="text-base text-red-600">Incorrect password. Try again.</p>
         )}
         <button
           type="submit"
-          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+          className="w-full rounded-2xl bg-rose-500 px-4 py-3.5 text-lg font-medium text-white hover:bg-rose-600 active:bg-rose-700"
         >
           Enter
         </button>

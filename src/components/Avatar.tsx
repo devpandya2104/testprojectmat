@@ -2,12 +2,16 @@ export default function Avatar({
   photoFile,
   name,
   size = 40,
+  shape = "circle",
 }: {
   photoFile: string | null;
   name: string;
   size?: number;
+  shape?: "circle" | "square";
 }) {
-  const style = { width: size, height: size };
+  const style = { width: size, height: size, fontSize: Math.max(12, size * 0.34) };
+  const roundedClass = shape === "circle" ? "rounded-full" : "rounded-2xl";
+
   if (!photoFile) {
     const initials = name
       .split(" ")
@@ -18,7 +22,7 @@ export default function Avatar({
     return (
       <div
         style={style}
-        className="flex shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-500"
+        className={`flex shrink-0 items-center justify-center ${roundedClass} bg-gradient-to-br from-rose-100 to-rose-200 font-semibold text-rose-500`}
       >
         {initials}
       </div>
@@ -31,7 +35,7 @@ export default function Avatar({
       alt={name}
       loading="lazy"
       style={style}
-      className="shrink-0 rounded-full object-cover"
+      className={`shrink-0 ${roundedClass} border-2 border-white object-cover shadow-sm`}
     />
   );
 }

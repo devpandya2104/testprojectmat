@@ -15,10 +15,9 @@ const ALL_STATUSES: ShortlistStatus[] = ["NONE", "SHORTLISTED", "MAYBE", "REJECT
 export default function ProfileBoard({ profiles: initial }: { profiles: ClientProfile[] }) {
   const [profiles, setProfiles] = useState(initial);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [search, setSearch] = useState("");
-  const [city, setCity] = useState("");
-  const [keyword, setKeyword] = useState("");
   const [ageMin, setAgeMin] = useState("");
   const [ageMax, setAgeMax] = useState("");
   const [incomeMin, setIncomeMin] = useState("");
@@ -33,13 +32,21 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
     [profiles]
   );
 
+  const activeFilterCount =
+    (ageMin ? 1 : 0) +
+    (ageMax ? 1 : 0) +
+    (incomeMin ? 1 : 0) +
+    (incomeMax ? 1 : 0) +
+    (!includeUndisclosed ? 1 : 0) +
+    categories.size +
+    statuses.size +
+    (sortKey !== "name" ? 1 : 0);
+
   const filtered = useMemo(() => {
     let list = profiles.filter((p) => {
-      if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
-      if (city && !(p.currentCity || "").toLowerCase().includes(city.toLowerCase())) return false;
-      if (keyword) {
-        const hay = `${p.education || ""} ${p.occupation || ""}`.toLowerCase();
-        if (!hay.includes(keyword.toLowerCase())) return false;
+      if (search) {
+        const hay = `${p.name} ${p.currentCity || ""} ${p.education || ""} ${p.occupation || ""}`.toLowerCase();
+        if (!hay.includes(search.toLowerCase())) return false;
       }
       if (categories.size > 0 && !categories.has(p.category)) return false;
       if (statuses.size > 0 && !statuses.has(p.status)) return false;
@@ -75,7 +82,7 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
     });
 
     return list;
-  }, [profiles, search, city, keyword, categories, statuses, ageMin, ageMax, incomeMin, incomeMax, includeUndisclosed, sortKey]);
+  }, [profiles, search, categories, statuses, ageMin, ageMax, incomeMin, incomeMax, includeUndisclosed, sortKey]);
 
   const selected = profiles.find((p) => p.id === selectedId) || null;
 
@@ -97,184 +104,201 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/90 px-6 py-4 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+    <div className="min-h-screen bg-gradient-to-b from-rose-50 via-white to-white">
+      <header className="sticky top-0 z-20 border-b border-rose-100 bg-white/95 px-4 py-4 shadow-sm backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div>
-            <h1 className="text-lg font-semibold text-neutral-900">Shortlist</h1>
-            <p className="text-sm text-neutral-500">
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
+              Shortlist <span className="text-rose-500">💛</span>
+            </h1>
+            <p className="text-sm font-medium text-neutral-500">
               {filtered.length} of {profiles.length} profiles
             </p>
           </div>
           <form action={logout}>
-            <button className="text-sm text-neutral-400 hover:text-neutral-700">Log out</button>
+            <button className="rounded-full px-4 py-2 text-sm font-medium text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
+              Log out
+            </button>
           </form>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-6 py-6">
-        {/* Filters */}
-        <div className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-neutral-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Name">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+        {/* Search + filter toggle */}
+        <div className="mb-4 flex gap-2">
+          <div className="relative flex-1">
+            <svg
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
+              />
+            </svg>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name…"
-              className="input"
+              placeholder="Search name, city, occupation…"
+              className="w-full rounded-2xl border border-neutral-200 bg-white py-3.5 pl-12 pr-4 text-base shadow-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
             />
-          </Field>
-          <Field label="Current City">
-            <input
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="e.g. Ahmedabad, Canada…"
-              className="input"
-            />
-          </Field>
-          <Field label="Education / Occupation">
-            <input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="e.g. MBBS, Software…"
-              className="input"
-            />
-          </Field>
-          <Field label="Sort by">
-            <select value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} className="input">
-              <option value="name">Name (A-Z)</option>
-              <option value="ageAsc">Age (youngest first)</option>
-              <option value="ageDesc">Age (oldest first)</option>
-              <option value="incomeDesc">Income (high to low)</option>
-              <option value="incomeAsc">Income (low to high)</option>
-              <option value="city">City (A-Z)</option>
-            </select>
-          </Field>
-
-          <Field label="Age range">
-            <div className="flex gap-2">
-              <input
-                type="number"
-                value={ageMin}
-                onChange={(e) => setAgeMin(e.target.value)}
-                placeholder="Min"
-                className="input"
+          </div>
+          <button
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={`relative flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-3.5 text-base font-medium shadow-sm transition ${
+              filtersOpen
+                ? "border-rose-400 bg-rose-500 text-white"
+                : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+            }`}
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M3 4h18M6 8h12M10 12h4"
               />
-              <input
-                type="number"
-                value={ageMax}
-                onChange={(e) => setAgeMax(e.target.value)}
-                placeholder="Max"
-                className="input"
-              />
-            </div>
-          </Field>
-          <Field label="Monthly income range (₹)">
-            <div className="flex gap-2">
-              <input
-                type="number"
-                value={incomeMin}
-                onChange={(e) => setIncomeMin(e.target.value)}
-                placeholder="Min"
-                className="input"
-              />
-              <input
-                type="number"
-                value={incomeMax}
-                onChange={(e) => setIncomeMax(e.target.value)}
-                placeholder="Max"
-                className="input"
-              />
-            </div>
-            <label className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
-              <input
-                type="checkbox"
-                checked={includeUndisclosed}
-                onChange={(e) => setIncludeUndisclosed(e.target.checked)}
-              />
-              Include &quot;not disclosed&quot; income
-            </label>
-          </Field>
-
-          <Field label="Category">
-            <div className="flex flex-wrap gap-1.5">
-              {allCategories.map((c) => (
-                <Chip
-                  key={c}
-                  active={categories.has(c)}
-                  onClick={() => toggleSet(categories, c, setCategories)}
-                >
-                  {c}
-                </Chip>
-              ))}
-            </div>
-          </Field>
-          <Field label="Status">
-            <div className="flex flex-wrap gap-1.5">
-              {ALL_STATUSES.map((s) => (
-                <Chip
-                  key={s}
-                  active={statuses.has(s)}
-                  onClick={() => toggleSet(statuses, s, setStatuses)}
-                >
-                  {STATUS_LABEL[s]}
-                </Chip>
-              ))}
-            </div>
-          </Field>
+            </svg>
+            <span className="hidden sm:inline">Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-xs font-bold text-rose-600">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        {/* Table */}
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500">
-              <tr>
-                <th className="px-4 py-3"></th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Age</th>
-                <th className="px-4 py-3">City</th>
-                <th className="px-4 py-3">Occupation</th>
-                <th className="px-4 py-3">Income</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((p) => (
-                <tr
+        {/* Filter panel */}
+        {filtersOpen && (
+          <div className="mb-5 grid grid-cols-1 gap-4 rounded-2xl border border-rose-100 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Sort by">
+              <select
+                value={sortKey}
+                onChange={(e) => setSortKey(e.target.value as SortKey)}
+                className="input"
+              >
+                <option value="name">Name (A-Z)</option>
+                <option value="ageAsc">Age (youngest first)</option>
+                <option value="ageDesc">Age (oldest first)</option>
+                <option value="incomeDesc">Income (high to low)</option>
+                <option value="incomeAsc">Income (low to high)</option>
+                <option value="city">City (A-Z)</option>
+              </select>
+            </Field>
+
+            <Field label="Age range">
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  value={ageMin}
+                  onChange={(e) => setAgeMin(e.target.value)}
+                  placeholder="Min"
+                  className="input"
+                />
+                <input
+                  type="number"
+                  value={ageMax}
+                  onChange={(e) => setAgeMax(e.target.value)}
+                  placeholder="Max"
+                  className="input"
+                />
+              </div>
+            </Field>
+            <Field label="Monthly income range (₹)">
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  value={incomeMin}
+                  onChange={(e) => setIncomeMin(e.target.value)}
+                  placeholder="Min"
+                  className="input"
+                />
+                <input
+                  type="number"
+                  value={incomeMax}
+                  onChange={(e) => setIncomeMax(e.target.value)}
+                  placeholder="Max"
+                  className="input"
+                />
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-sm text-neutral-500">
+                <input
+                  type="checkbox"
+                  checked={includeUndisclosed}
+                  onChange={(e) => setIncludeUndisclosed(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Include &quot;not disclosed&quot; income
+              </label>
+            </Field>
+
+            <div />
+
+            <Field label="Category">
+              <div className="flex flex-wrap gap-2">
+                {allCategories.map((c) => (
+                  <Chip key={c} active={categories.has(c)} onClick={() => toggleSet(categories, c, setCategories)}>
+                    {c}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+            <Field label="Status">
+              <div className="flex flex-wrap gap-2">
+                {ALL_STATUSES.map((s) => (
+                  <Chip key={s} active={statuses.has(s)} onClick={() => toggleSet(statuses, s, setStatuses)}>
+                    {STATUS_LABEL[s]}
+                  </Chip>
+                ))}
+              </div>
+            </Field>
+          </div>
+        )}
+
+        {/* Cards */}
+        {filtered.length === 0 ? (
+          <div className="rounded-2xl border border-neutral-200 bg-white py-16 text-center text-neutral-400">
+            No profiles match these filters.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((p) => {
+              const age = ageFromDob(p.dob);
+              return (
+                <button
                   key={p.id}
                   onClick={() => setSelectedId(p.id)}
-                  className="cursor-pointer border-t border-neutral-100 hover:bg-neutral-50"
+                  className="flex gap-4 rounded-2xl border border-neutral-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-rose-200 hover:shadow-md active:translate-y-0"
                 >
-                  <td className="px-4 py-2">
-                    <Avatar photoFile={p.photoFile} name={p.name} size={36} />
-                  </td>
-                  <td className="px-4 py-3 font-medium text-neutral-900">{p.name}</td>
-                  <td className="px-4 py-3 text-neutral-600">{ageFromDob(p.dob) ?? "—"}</td>
-                  <td className="px-4 py-3 text-neutral-600">{p.currentCity || "—"}</td>
-                  <td className="max-w-[220px] truncate px-4 py-3 text-neutral-600">
-                    {p.occupation || "—"}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">
-                    {p.monthlyIncome > 0 ? `₹${p.monthlyIncome.toLocaleString("en-IN")}` : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">{p.category}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLOR[p.status]}`}>
-                      {STATUS_LABEL[p.status]}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-neutral-400">
-                    No profiles match these filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  <Avatar photoFile={p.photoFile} name={p.name} size={88} shape="square" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="truncate text-lg font-semibold text-neutral-900">{p.name}</h3>
+                    </div>
+                    <p className="text-base text-neutral-500">
+                      {age !== null ? `${age} yrs` : "Age unknown"} &middot; {p.currentCity || "—"}
+                    </p>
+                    <p className="mt-1 truncate text-base text-neutral-600">{p.occupation || "—"}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-1 text-sm font-medium ${STATUS_COLOR[p.status]}`}>
+                        {STATUS_LABEL[p.status]}
+                      </span>
+                      {p.monthlyIncome > 0 && (
+                        <span className="text-sm font-medium text-neutral-500">
+                          ₹{p.monthlyIncome.toLocaleString("en-IN")}/mo
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {selected && (
@@ -292,7 +316,7 @@ export default function ProfileBoard({ profiles: initial }: { profiles: ClientPr
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-neutral-500">{label}</label>
+      <label className="mb-1.5 block text-sm font-medium text-neutral-500">{label}</label>
       {children}
     </div>
   );
@@ -311,8 +335,8 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-        active ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+      className={`rounded-full px-3.5 py-2 text-sm font-medium transition ${
+        active ? "bg-rose-500 text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
       }`}
     >
       {children}
